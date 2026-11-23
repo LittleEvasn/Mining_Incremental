@@ -59,12 +59,12 @@ const SPECIES := {
     "colossus":{"tier":5,"hp":210.0,"speed":23.0,"damage":29.0,"xp":6.0,"radius":25.0,"color":Color("#b7a7e4")}
 }
 const BOSSES := {
-    1:{"title":"The Stone Sentinel", "hp":1100.0, "speed":36.0,"damage":18.0,"radius":37.0,"color":Color("#f2c49d")},
-    2:{"title":"The Sleeping Giant", "hp":2800.0, "speed":29.0,"damage":24.0,"radius":43.0,"color":Color("#c7b5ee")},
-    3:{"title":"The Stormkeeper", "hp":5200.0, "speed":46.0,"damage":26.0,"radius":43.0,"color":Color("#afcdf2")},
-    4:{"title":"The Wild Flame", "hp":8000.0, "speed":50.0,"damage":30.0,"radius":46.0,"color":Color("#f4b091")},
-    5:{"title":"The Iron Oracle", "hp":11500.0, "speed":54.0,"damage":34.0,"radius":48.0,"color":Color("#d8c6ff")},
-    6:{"title":"The Final Experiment", "hp":18000.0, "speed":43.0,"damage":40.0,"radius":55.0,"color":Color("#f2a9d8")}
+    1:{"title":"The Stone Sentinel", "hp":1100.0, "speed":36.0,"damage":18.0,"radius":37.0,"xp":50.0,"mass":20.0,"color":Color("#f2c49d")},
+    2:{"title":"The Sleeping Giant", "hp":2800.0, "speed":30.0,"damage":24.0,"radius":43.0,"xp":90.0,"mass":30.0,"color":Color("#c7b5ee")},
+    3:{"title":"The Stormkeeper", "hp":5200.0, "speed":46.0,"damage":26.0,"radius":43.0,"xp":150.0,"mass":30.0,"color":Color("#afcdf2")},
+    4:{"title":"The Wild Flame", "hp":8000.0, "speed":50.0,"damage":30.0,"radius":46.0,"xp":200.0,"mass":30.0,"color":Color("#f4b091")},
+    5:{"title":"The Iron Oracle", "hp":11500.0, "speed":54.0,"damage":34.0,"radius":48.0,"xp":250.0,"mass":30.0,"color":Color("#d8c6ff")},
+    6:{"title":"The Final Experiment", "hp":22000.0, "speed":62.0,"damage":45.0,"radius":55.0,"xp":0.0,"mass":50.0,"color":Color("#f2a9d8")}
 }
 
 static func stage_index(time: float) -> int:
