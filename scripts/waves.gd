@@ -106,8 +106,9 @@ static func roll_roster(rng: RandomNumberGenerator) -> Array:
         var entry: Dictionary = STAGES[stage_number]
         var open: Array = entry["cast"].duplicate()
         var carried: Array = []
+        var carry_limit: int = open.size()-int(entry["fresh"])
         for j in range(previous.size()-1,-1,-1):
-            if carried.size() >= open.size()-int(entry["fresh"]):
+            if carried.size() >= carry_limit:
                 break
             var id: String = str(previous[j])
             var tier: int = int(SPECIES[id]["tier"])

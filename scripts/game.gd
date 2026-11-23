@@ -174,14 +174,17 @@ func restart() -> void:
     queue_redraw()
 
 func _input(event: InputEvent) -> void:
-    if not event is InputEventKey or not event.pressed or event.echo:
+    if not (event is InputEventKey):
         return
-    if event.keycode == KEY_R and state in ["dead","won"]:
+    var key := event as InputEventKey
+    if not key.pressed or key.echo:
+        return
+    if key.keycode == KEY_R and state in ["dead","won"]:
         restart()
-    elif event.keycode == KEY_TAB and state == "playing":
+    elif key.keycode == KEY_TAB and state == "playing":
         speed_multiplier = 4 if speed_multiplier == 1 else 1
         _announce("Simulation: x%d" % speed_multiplier)
-    elif event.keycode == KEY_ESCAPE:
+    elif key.keycode == KEY_ESCAPE:
         if state == "playing":
             state = "paused"
             _end_overlay("PAUSED",["Press ESC to resume."])
