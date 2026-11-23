@@ -438,7 +438,8 @@ func _boss_barrage(enemy: Dictionary) -> void:
     for i in count:
         var angle := TAU*float(i)/float(count)+phase
         _shoot_hostile(enemy["p"],Vector2.from_angle(angle)*(85.0+number*8.0),8.0+number*2.0)
-    var ahead := (player_pos-enemy["p"]).normalized()
+    var boss_position: Vector2 = enemy["p"]
+    var ahead: Vector2 = (player_pos - boss_position).normalized()
     for j in 5:
         var fan := (float(j)-2.0)*0.16
         _shoot_hostile(enemy["p"],ahead.rotated(fan)*150.0,7.0+number*2.0)
