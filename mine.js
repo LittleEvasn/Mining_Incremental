@@ -330,46 +330,6 @@ const CFG = {
       ]
     ]
   ],
-  "eras": [
-    [
-      "수작업 시대",
-      0,
-      0,
-      6
-    ],
-    [
-      "물류 시대",
-      60,
-      40,
-      20
-    ],
-    [
-      "기계·폭파 시대",
-      350,
-      160,
-      45
-    ],
-    [
-      "산업 자동화 시대",
-      2200,
-      800,
-      80
-    ],
-    [
-      "초대형 채굴 시대",
-      11000,
-      3500,
-      120
-    ]
-  ],
-  "jobEra": [
-    0,
-    1,
-    2,
-    2,
-    3,
-    3
-  ],
   "toolNames": [
     "곡괭이",
     "채굴 망치",
@@ -413,13 +373,198 @@ const CFG = {
       48,
       96
     ]
-  }
+  },
+  "jobUnlock": [
+    null,
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      3,
+      3
+    ]
+  ],
+  "specialWorkers": [
+    1,
+    3,
+    5
+  ],
+  "logistics": [
+    [
+      "자동 물류",
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        150,
+        700,
+        3500
+      ]
+    ]
+  ],
+  "relics": [
+    [
+      "고대 곡괭이",
+      "전체 직원 채굴 피해 +20%",
+      15,
+      0
+    ],
+    [
+      "압축 배낭",
+      "전체 직원 운반량 +30%",
+      27,
+      2.1
+    ],
+    [
+      "폭발 코어",
+      "폭발 직업 범위 +30%",
+      43,
+      4.3
+    ],
+    [
+      "자력 수정",
+      "마우스 수거 반경 +2칸",
+      58,
+      1.1
+    ],
+    [
+      "기술 설계도",
+      "전체 직원 작업속도 +15%",
+      77,
+      3.1
+    ],
+    [
+      "질풍 결정",
+      "전체 직원 이동속도 +20%",
+      96,
+      5.1
+    ]
+  ],
+  "synergies": [
+    [
+      "채굴 분업",
+      [
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "광부 작업속도 +25%"
+    ],
+    [
+      "정밀 곡괭이",
+      [
+        [
+          0,
+          10
+        ],
+        [
+          5,
+          2
+        ]
+      ],
+      "광부 20% 확률 추가 타격"
+    ],
+    [
+      "합동 폭격",
+      [
+        [
+          2,
+          5
+        ],
+        [
+          4,
+          3
+        ]
+      ],
+      "폭발 직업 추가 소형 폭발"
+    ],
+    [
+      "관통 설계",
+      [
+        [
+          3,
+          5
+        ],
+        [
+          5,
+          2
+        ]
+      ],
+      "드릴공 추가 굴착 1칸"
+    ],
+    [
+      "고속 운송",
+      [
+        [
+          1,
+          10
+        ],
+        [
+          5,
+          3
+        ]
+      ],
+      "짐꾼 이동속도 +50%"
+    ],
+    [
+      "완성된 팀",
+      [
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "전체 작업속도 +30%"
+    ]
+  ]
 };
 class Mine {
  constructor(seed=20261128){
-  this.W=CFG.W;this.H=CFG.H;this.N=this.W*this.H;this.seed=seed>>>0;this.hp=new Float32Array(this.N);this.ore=new Uint8Array(this.N);this.front=new Set;this.drops=new Map;this.claim=new Map;this.pickClaim=new Map;this.workers=[];this.relays=[];this.transit=[];this.fx=[];this.era=0;this.visual=[];this.cash=0;this.spent=0;this.earned=0;this.mined=0;this.received=0;this.time=0;this.nextId=1;this.common=[0,0,0,0];this.special=[0,0,0,0,0,0];this.mouse=[0,0,0,0];this.version=0;this.dirty=new Set;this.mapDirty=true;this.base=this.idx(200,125);this.stamp=new Uint32Array(this.N);this.prev=new Int32Array(this.N);this.dist=new Int32Array(this.N);this.queue=new Int32Array(this.N);this.searchId=0;this.mouseClock=0;this.routeClock=0;this.logClock=0;this.total=100000;this.done=false;
+  this.W=CFG.W;this.H=CFG.H;this.N=this.W*this.H;this.seed=seed>>>0;this.hp=new Float32Array(this.N);this.ore=new Uint8Array(this.N);this.front=new Set;this.drops=new Map;this.claim=new Map;this.pickClaim=new Map;this.workers=[];this.relays=[];this.transit=[];this.fx=[];this.logistics=[0];this.jobCounts=Array(6).fill(0);this.relicAt=new Map();this.relics=Array(6).fill(false);this.synergies=Array(6).fill(false);this.visual=[];this.cash=0;this.spent=0;this.earned=0;this.mined=0;this.received=0;this.time=0;this.nextId=1;this.common=[0,0,0,0];this.special=[0,0,0,0,0,0];this.mouse=[0,0,0,0];this.version=0;this.dirty=new Set;this.mapDirty=true;this.base=this.idx(200,125);this.stamp=new Uint32Array(this.N);this.prev=new Int32Array(this.N);this.dist=new Int32Array(this.N);this.queue=new Int32Array(this.N);this.searchId=0;this.mouseClock=0;this.routeClock=0;this.logClock=0;this.total=100000;this.done=false;
   const positions=[];for(let i=0;i<this.N;i++){let x=i%this.W,y=Math.floor(i/this.W);if(x>=190&&x<210&&y>=115&&y<135)continue;let r=Math.hypot((x-200)/200,(y-125)/125);let noise=.17*Math.sin(x*.16+y*.09)+.13*Math.cos(y*.2-x*.09)+.09*Math.sin(x*.47-y*.31)+this.rand()*.12;positions.push([i,r+noise]);}
   positions.sort((a,b)=>a[1]-b[1]);const order=[0,1,2,3,5,6];let p=0;const bombs=positions.map((a,i)=>[i,this.rand()+.08*Math.sin(a[0]*.11)]).sort((a,b)=>a[1]-b[1]).slice(0,CFG.ores[4][3]);const bombSet=new Set(bombs.map(a=>a[0]));for(let k=0;k<positions.length;k++){let t=4;if(!bombSet.has(k)){while(p>=CFG.ores[order[0]][3]){p=0;order.shift();}t=order[0];p++;}let i=positions[k][0];this.ore[i]=t;this.hp[i]=CFG.ores[t][1];}
+  // Deterministic buried relics: ordinary ore tiles, never additional ore.
+  CFG.relics.forEach((r,id)=>{const tx=200+Math.cos(r[3])*r[2],ty=125+Math.sin(r[3])*r[2];let best=-1,dist=Infinity;for(let y=Math.max(0,Math.floor(ty)-4);y<=Math.min(this.H-1,Math.ceil(ty)+4);y++)for(let x=Math.max(0,Math.floor(tx)-4);x<=Math.min(this.W-1,Math.ceil(tx)+4);x++){const i=this.idx(x,y),d=Math.hypot(x-tx,y-ty);if(this.hp[i]&&this.ore[i]!==4&&!this.relicAt.has(i)&&d<dist){best=i;dist=d;}}if(best<0)throw Error("relic position");this.relicAt.set(best,id);});
   for(let y=114;y<=135;y++)for(let x=189;x<=210;x++)this.refresh(this.idx(x,y));
   this.baseDepot={id:0,cell:this.base,kind:-1,level:1,stock:new Array(7).fill(0),parent:null,path:[],budget:0};this.spawn(0);
  }
@@ -431,29 +576,30 @@ class Mine {
  distance(a,b){return Math.hypot(a%this.W-b%this.W,Math.floor(a/this.W)-Math.floor(b/this.W));}
  refresh(i){if(this.hp[i]>0&&this.neighbors(i).some(n=>!this.hp[n]))this.front.add(i);else this.front.delete(i);this.dirty.add(i);}
  sum(a){return a.reduce((x,y)=>x+y,0);}
- counts(){const a=[0,0,0,0,0,0];for(const w of this.workers)a[w.job]++;return a;}
+ counts(){return this.jobCounts.slice();}
  hireCost(j){return Math.ceil(CFG.jobs[j][7]*1.16**this.counts()[j]);}
  pay(c){if(this.cash<c)return false;this.cash-=c;this.spent+=c;return true;}
- populationCap(){return CFG.eras[this.era][3];}
- eraReason(){const next=CFG.eras[this.era+1];if(!next)return "최종 시대";if(this.received<next[1])return "본진 회수 "+next[1].toLocaleString()+"개";return "";}
- advance(){if(this.eraReason()||!this.pay(CFG.eras[this.era+1][2]))return false;this.era++;for(const b of this.relays)b.level=Math.max(1,this.era);return true;}
- hireReason(j){if(this.era<CFG.jobEra[j])return CFG.eras[CFG.jobEra[j]][0]+" 해금";if(this.counts()[j]>=20)return "직업 최대 인원";if(this.workers.length>=this.populationCap())return "시대 발전 필요";return "";}
+ hireReason(j){if(this.jobCounts[j]>=20)return "직업 최대 인원";const req=CFG.jobUnlock[j];if(req&&this.jobCounts[req[0]]<req[1])return CFG.jobs[req[0]][0]+" "+req[1]+"명 고용 ("+this.jobCounts[req[0]]+"/"+req[1]+")";return "";}
+ updateSynergies(){CFG.synergies.forEach((s,i)=>{const active=s[1].every(([j,n])=>this.jobCounts[j]>=n);if(active&&!this.synergies[i])this.emit("synergy",this.base,{name:s[0],desc:s[2]});this.synergies[i]=active;});}
  hire(j){if(this.hireReason(j)||!this.pay(this.hireCost(j)))return false;this.spawn(j);return true;}
- spawn(j){const [x,y]=this.xy(this.base);this.workers.push({id:this.nextId++,job:j,cell:this.base,x:x+.5,y:y+.5,cargo:new Array(7).fill(0),state:"idle",path:[],target:-1,cool:0,wait:0,buff:0,mined:0,carried:0,attacks:0,name:"",boost:0});}
- upgradeReason(group,i){const l=this[group][i];const era=group==="special"?Math.max(CFG.jobEra[i],l+1):group==="mouse"?(i===3?0:l):l;if(this.era<era)return CFG.eras[era][0]+" 해금";if(group==="special"&&!this.counts()[i])return "해당 직원 고용";return "";}
- upgrade(group,i){const arr=this[group],table=group==="special"?CFG.special:CFG[group];const l=arr[i],cost=group==="special"?table[i][l]?.[1]:table[i][2][l];if(cost===undefined||this.upgradeReason(group,i)||!this.pay(cost))return false;arr[i]++;return true;}
+ spawn(j){this.jobCounts[j]++;this.updateSynergies();const [x,y]=this.xy(this.base);this.workers.push({id:this.nextId++,job:j,cell:this.base,x:x+.5,y:y+.5,cargo:new Array(7).fill(0),state:"idle",path:[],target:-1,cool:0,wait:0,buff:0,mined:0,carried:0,attacks:0,name:"",boost:0});}
+ upgradeReason(group,i){const l=this[group][i];if(group==="special"){const n=CFG.specialWorkers[l];if(n&&this.jobCounts[i]<n)return CFG.jobs[i][0]+" "+n+"명 고용 ("+this.jobCounts[i]+"/"+n+")";}if(group==="mouse"&&i===0&&l>=1){if(this.common[0]<l)return "공통 채굴력 "+l+"단계 필요";if(l>=2&&this.mouse[1]<l-1)return "충격 범위 "+(l-1)+"단계 필요";}return "";}
+ upgrade(group,i){const arr=this[group],table=group==="special"?CFG.special:CFG[group];const l=arr[i],cost=group==="special"?table[i][l]?.[1]:table[i][2][l];if(cost===undefined||this.upgradeReason(group,i)||!this.pay(cost))return false;arr[i]++;if(group==="logistics")for(const b of this.relays)b.level=1+this.logistics[0];return true;}
+ magnetRadius(){return [3,5,8,12][this.mouse[2]]+(this.relics[3]?2:0);}
+ discover(i){const id=this.relicAt.get(i);if(id===undefined||this.relics[id])return;this.relics[id]=true;this.emit("relic",i,{name:CFG.relics[id][0],desc:CFG.relics[id][1]});}
+
  emit(type,cell,extra={}){if(this.visual.length<400)this.visual.push({type,cell,...extra});}
  drainVisual(){const a=this.visual;this.visual=[];return a;}
  bonus(i){return CFG.common[i][1][this.common[i]-1]||0;}
  
  stats(w){const a=CFG.jobs[w.job],l=this.special[w.job];let damage=a[1],period=a[2],speed=a[3],cap=a[4],rad=a[5],jD=0,jV=0;if(w.job===0&&l>=1)jD=.25;if(w.job===1){cap=[22,32,45,65][l];if(l===3)jV=.2;}if(w.job===2){if(l>=1)rad=2;if(l>=2)period=3;}if(w.job===3){if(l>=1)damage=1.5;if(l>=2)period=.2;}if(w.job===4){if(l>=1)rad=3;if(l===3){rad=4;damage=4;}}
- return {damage:damage*(1+this.bonus(0)+jD+(w.boost>this.time&&w.job===0?1:0)),period:period/(1+this.bonus(1)+(w.buff>this.time?[.2,.3,.3,.4][this.special[5]]:0)+(w.boost>this.time?1:0)),speed:speed*(1+this.bonus(2)+jV+(w.boost>this.time&&w.job===1?.5:0)),cap:Math.floor(cap*(1+this.bonus(3)+(w.boost>this.time&&w.job===1?1:0))),rad:rad*(1+(w.boost>this.time&&w.job===4?.5:0))};}
+ return {damage:damage*(1+this.bonus(0)+jD+(this.relics[0]?.2:0)+(w.boost>this.time&&w.job===0?1:0)),period:period/(1+this.bonus(1)+(this.relics[4]?.15:0)+(this.synergies[5]?.3:0)+(w.job===0&&this.synergies[0]?.25:0)+(w.buff>this.time?[.2,.3,.3,.4][this.special[5]]:0)+(w.boost>this.time?1:0)),speed:speed*(1+this.bonus(2)+jV+(this.relics[5]?.2:0)+(w.job===1&&this.synergies[4]?.5:0)+(w.boost>this.time&&w.job===1?.5:0)),cap:Math.floor(cap*(1+this.bonus(3)+(this.relics[1]?.3:0)+(w.boost>this.time&&w.job===1?1:0))),rad:rad*(1+((w.job===2||w.job===4)&&this.relics[2]?.3:0)+(w.boost>this.time&&w.job===4?.5:0))};}
  // Search on walkable cells only. Goal can return a job payload. Reusable BFS buffers.
  search(start,goal,limit=Infinity){if(this.hp[start])return null;const id=++this.searchId;let h=0,t=0;this.queue[t++]=start;this.stamp[start]=id;this.prev[start]=-1;this.dist[start]=0;while(h<t){const i=this.queue[h++],d=this.dist[i];const hit=goal(i,d);if(hit!==undefined&&hit!==null&&hit!==false){const path=[];let k=i;while(k!==start){path.push(k);k=this.prev[k];}path.reverse();return {cell:i,path,hit,d};}if(d>=limit)continue;for(const n of this.neighbors(i)){if(this.hp[n]||this.stamp[n]===id)continue;this.stamp[n]=id;this.prev[n]=i;this.dist[n]=d+1;this.queue[t++]=n;}}return null;}
  path(a,b,limit=Infinity){return this.search(a,i=>i===b?true:null,limit);}
  release(w){if(this.claim.get(w.target)===w.id)this.claim.delete(w.target);if(this.pickClaim.get(w.target)===w.id)this.pickClaim.delete(w.target);w.target=-1;w.path=[];w.state="idle";}
  drop(i,t,n=1){let a=this.drops.get(i);if(!a){a=new Array(7).fill(0);this.drops.set(i,a);}a[t]+=n;}
- hit(i,damage){if(!this.hp[i])return;this.hp[i]=Math.max(.001,this.hp[i]-damage);this.dirty.add(i);if(this.front.has(i))this.emit('hit',i,{color:CFG.ores[this.ore[i]][4],damage});if(this.hp[i]>.00101)return;if(!this.neighbors(i).some(n=>!this.hp[n]))return;this.hp[i]=0;this.emit('break',i,{color:CFG.ores[this.ore[i]][4]});this.mined++;this.version++;this.drop(i,this.ore[i]);this.refresh(i);for(const n of this.neighbors(i))this.refresh(n);this.fx.push({cell:i,t:.35,color:CFG.ores[this.ore[i]][4],rad:.5});if(this.ore[i]===4)this.blastQueue.push([i,3,2]);}
+ hit(i,damage){if(!this.hp[i])return;this.hp[i]=Math.max(.001,this.hp[i]-damage);this.dirty.add(i);if(this.front.has(i))this.emit('hit',i,{color:CFG.ores[this.ore[i]][4],damage});if(this.hp[i]>.00101)return;if(!this.neighbors(i).some(n=>!this.hp[n]))return;this.hp[i]=0;this.discover(i);this.emit('break',i,{color:CFG.ores[this.ore[i]][4]});this.mined++;this.version++;this.drop(i,this.ore[i]);this.refresh(i);for(const n of this.neighbors(i))this.refresh(n);this.fx.push({cell:i,t:.35,color:CFG.ores[this.ore[i]][4],rad:.5});if(this.ore[i]===4)this.blastQueue.push([i,3,2]);}
  blast(i,d,r=0){this.blastQueue=[];this.area(i,d,r);while(this.blastQueue.length){const [a,b,c]=this.blastQueue.pop();this.area(a,b,c);} }
  area(i,d,r){let [x,y]=this.xy(i);const a=[];for(let dy=-Math.ceil(r);dy<=Math.ceil(r);dy++)for(let dx=-Math.ceil(r);dx<=Math.ceil(r);dx++){if(dx*dx+dy*dy<=r*r&&this.valid(x+dx,y+dy))a.push([this.idx(x+dx,y+dy),dx*dx+dy*dy]);}a.sort((a,b)=>a[1]-b[1]);for(const [n] of a)this.hit(n,d);if(r>0){this.fx.push({cell:i,t:.42,color:"#f4ad63",rad:r});this.emit("blast",i,{rad:r,color:"#f4ad63"});}}
  take(i,cargo,max){const a=this.drops.get(i);if(!a)return 0;let n=0;for(let t=0;t<7;t++){const q=Math.min(a[t],max-n);a[t]-=q;cargo[t]+=q;n+=q;if(n>=max)break;}if(!this.sum(a))this.drops.delete(i);return n;}
@@ -484,12 +630,12 @@ class Mine {
   if(w.state==="return"){const b=this.depots().find(b=>b.id===w.target);if(b){w.carried+=this.deposit(b,w.cargo);}this.release(w);if(this.sum(w.cargo))this.returnHome(w);return;}
   if(w.state==="pickup"){const n=this.take(w.target,w.cargo,s.cap-this.sum(w.cargo));if(n)this.emit('pickup',w.target,{to:w.cell});this.release(w);if(this.sum(w.cargo)>=s.cap)this.returnHome(w);return;}
   if(w.state==="support"){let targets=this.workers.filter(v=>v.job!==5&&v.buff<=this.time&&this.distance(w.cell,v.cell)<=5).slice(0,[4,4,6,8][this.special[5]]);for(const v of targets)v.buff=this.time+12;this.release(w);w.wait=targets.length?1:.2;return;}
-  if(w.state==="mine"&&w.cool<=0){const i=w.target,l=this.special[w.job],old=this.mined;w.attacks++;w.swingAt=this.time;w.swingTarget=i;this.blast(i,s.damage,s.rad);if(w.job===0&&l>=2&&w.attacks%3===0)this.blast(i,s.damage);if(w.job===0&&l===3)for(const n of this.neighbors(i).filter(n=>this.front.has(n)).slice(0,2))this.blast(n,s.damage*.5);if(w.job===2&&l===3)for(const n of this.neighbors(i).filter(n=>this.front.has(n)).slice(0,2))this.blast(n,s.damage*.5,s.rad);if(w.job===3&&l===3){const [x,y]=this.xy(i),[a,b]=this.xy(w.cell);const xx=x+Math.sign(x-a),yy=y+Math.sign(y-b);if(this.valid(xx,yy))this.blast(this.idx(xx,yy),s.damage*.5);}if(w.job===4&&l>=2)for(const n of this.neighbors(i).filter(n=>this.front.has(n)).slice(0,2))this.blast(n,s.damage*.5,1.5);
+  if(w.state==="mine"&&w.cool<=0){const i=w.target,l=this.special[w.job],old=this.mined;w.attacks++;w.swingAt=this.time;w.swingTarget=i;this.blast(i,s.damage,s.rad);if(w.job===0&&((l>=2&&w.attacks%3===0)||(this.synergies[1]&&this.rand()<.2)))this.blast(i,s.damage);if(w.job===0&&l===3)for(const n of this.neighbors(i).filter(n=>this.front.has(n)).slice(0,2))this.blast(n,s.damage*.5);if(w.job===2&&l===3)for(const n of this.neighbors(i).filter(n=>this.front.has(n)).slice(0,2))this.blast(n,s.damage*.5,s.rad);if(w.job===3&&(l===3||this.synergies[3])){const [x,y]=this.xy(i),[a,b]=this.xy(w.cell),dx=Math.sign(x-a),dy=Math.sign(y-b);for(let k=1;k<=(l===3?1:0)+(this.synergies[3]?1:0);k++){const xx=x+dx*k,yy=y+dy*k;if(this.valid(xx,yy))this.blast(this.idx(xx,yy),s.damage*.5);}}if((w.job===2||w.job===4)&&this.synergies[2]){const n=this.neighbors(i).find(n=>this.front.has(n));if(n!==undefined)this.blast(n,s.damage*.5,1);}if(w.job===4&&l>=2)for(const n of this.neighbors(i).filter(n=>this.front.has(n)).slice(0,2))this.blast(n,s.damage*.5,1.5);
    w.mined+=this.mined-old;w.cool=s.period;if(w.job===2)this.fx.push({cell:i,from:w.cell,t:.25,color:"#ffd191",rad:0});if(!this.hp[i]){const n=this.take(i,w.cargo,Math.max(0,s.cap-this.sum(w.cargo)));if(n)this.emit('pickup',i,{to:w.cell});this.release(w);if(this.sum(w.cargo)>=s.cap)this.returnHome(w);}
   }
  }
  // Automatic relay only: no purchases, placement mode, or facility prerequisites.
- autoRelay(cell){if(this.era<1||this.hp[cell])return null;const nodes=this.depots();if(nodes.some(b=>this.distance(cell,b.cell)<CFG.relay.spacing))return null;const map=new Map(nodes.map(b=>[b.cell,b]));const r=this.search(cell,i=>map.get(i),CFG.relay.maxLink);if(!r||r.d<CFG.relay.distance)return null;const b={id:this.nextId++,cell,level:Math.max(1,this.era),stock:new Array(7).fill(0),parent:r.hit.id,path:r.path,depth:(r.hit.depth||0)+r.d,budget:0};this.relays.push(b);this.emit("relay",cell);return b;}
+ autoRelay(cell){if(this.hp[cell])return null;const nodes=this.depots();if(nodes.some(b=>this.distance(cell,b.cell)<CFG.relay.spacing))return null;const map=new Map(nodes.map(b=>[b.cell,b]));const r=this.search(cell,i=>map.get(i),CFG.relay.maxLink);if(!r||r.d<CFG.relay.distance)return null;const b={id:this.nextId++,cell,level:1+this.logistics[0],stock:new Array(7).fill(0),parent:r.hit.id,path:r.path,depth:(r.hit.depth||0)+r.d,budget:0};this.relays.push(b);this.emit("relay",cell);return b;}
 
  transferFrom(i,cargo){this.autoRelay(i);const r=this.nearestDepot(i);if(!r)return false;this.transit.push({cargo,from:i,to:r.hit.id,cell:i,path:r.path,duration:Math.max(.12,r.d/22),time:0});return true;}
  collect(i,radius,count){if(i<0||i>=this.N)return;const cells=[...this.drops.keys()].filter(n=>this.distance(i,n)<=radius).sort((a,b)=>this.distance(i,a)-this.distance(i,b));let left=count;for(const n of cells){if(left<=0)break;const cargo=new Array(7).fill(0);const q=this.take(n,cargo,left);if(q&&this.transferFrom(n,cargo)){left-=q;this.emit('pickup',n,{to:i});}else for(let t=0;t<7;t++)if(cargo[t])this.drop(n,t,cargo[t]);}}
@@ -500,7 +646,7 @@ class Mine {
   for(const w of this.workers)this.updateWorker(w,dt);
   for(const t of this.transit){t.time+=dt;if(t.time>=t.duration){const b=this.depots().find(b=>b.id===t.to);if(b)this.deposit(b,t.cargo);for(let j=0;j<7;j++)if(t.cargo[j])this.drop(b?b.cell:t.from,j,t.cargo[j]);}}
   this.transit=this.transit.filter(t=>t.time<t.duration);
-  if(this.logClock>=.25){const tick=this.logClock;this.logClock=0;if(pointer>=0){this.magBudget=(this.magBudget||0)+CFG.magnetRates[this.mouse[2]]*tick;const q=Math.floor(this.magBudget);if(q){this.magBudget-=q;this.collect(pointer,[3,5,8,12][this.mouse[2]],q);}}
+  if(this.logClock>=.25){const tick=this.logClock;this.logClock=0;if(pointer>=0){this.magBudget=(this.magBudget||0)+CFG.magnetRates[this.mouse[2]]*tick;const q=Math.floor(this.magBudget);if(q){this.magBudget-=q;this.collect(pointer,this.magnetRadius(),q);}}
    const nodes=this.depots();for(const b of nodes.filter(b=>b.id).sort((a,b)=>a.depth-b.depth)){const p=nodes.find(v=>v.id===b.parent);if(!p)continue;b.budget+=CFG.relay.rate[b.level-1]*tick;let q=Math.min(Math.floor(b.budget),this.sum(b.stock),this.available(p));b.budget-=Math.floor(b.budget);if(q){let cargo=new Array(7).fill(0);for(let j=0;j<7;j++){const n=Math.min(q,b.stock[j]);b.stock[j]-=n;cargo[j]+=n;q-=n;}this.transit.push({cargo,from:b.cell,to:p.id,path:b.path,duration:Math.max(.1,b.path.length/18),time:0});}}
   }
   for(const f of this.fx)f.t-=dt;this.fx=this.fx.filter(f=>f.t>0);this.done=this.received===this.total;
