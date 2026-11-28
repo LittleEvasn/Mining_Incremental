@@ -2,6 +2,12 @@
 
 10만 개의 광물 타일을 전부 채굴하고 본진으로 반납하는 탑뷰 인크리멘탈 게임의 첫 플레이 가능한 프로토타입.
 
+## 웹게임 접속
+
+**[광산 100,000 플레이하기](https://littleevasn.github.io/Test-Room/)**
+
+> GitHub Pages 배포 예정 주소입니다. 배포 활성화 및 실제 접속 확인 전에는 작동하지 않을 수 있습니다. [Pages 설정](https://github.com/LittleEvasn/Test-Room/settings/pages)에서 `main` / `/ (root)`를 배포 대상으로 지정하세요. 비공개 저장소의 Pages 사용 가능 여부는 GitHub 요금제에 따라 달라집니다.
+
 ## 실행
 - 저장소를 내려받아 `index.html`을 브라우저에서 열면 됩니다. 외부 라이브러리나 설치가 필요하지 않습니다.
 - 또는 해당 폴더에서 `python -m http.server 8080` 실행 후 http://localhost:8080 접속.
