@@ -4,9 +4,9 @@
 
 ## 웹게임 접속
 
-**[광산 100,000 플레이하기](https://littleevasn.github.io/Test-Room/)**
+**[광산 100,000 플레이하기](https://littleevasn.github.io/Mining_Incremental/)**
 
-> GitHub Pages 배포 예정 주소입니다. 배포 활성화 및 실제 접속 확인 전에는 작동하지 않을 수 있습니다. [Pages 설정](https://github.com/LittleEvasn/Test-Room/settings/pages)에서 `main` / `/ (root)`를 배포 대상으로 지정하세요. 비공개 저장소의 Pages 사용 가능 여부는 GitHub 요금제에 따라 달라집니다.
+> GitHub Pages 배포 예정 주소입니다. 배포 활성화 및 실제 접속 확인 전에는 작동하지 않을 수 있습니다. [Pages 설정](https://github.com/LittleEvasn/Mining_Incremental/settings/pages)에서 `main` / `/ (root)`를 배포 대상으로 지정하세요. 비공개 저장소의 Pages 사용 가능 여부는 GitHub 요금제에 따라 달라집니다.
 
 ## 실행
 - 저장소를 내려받아 `index.html`을 브라우저에서 열면 됩니다. 외부 라이브러리나 설치가 필요하지 않습니다.
