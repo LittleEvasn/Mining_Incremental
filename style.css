@@ -70,3 +70,13 @@ body.planning nav{padding:3px 10px;justify-content:flex-start;gap:5px;background
 @media(prefers-reduced-motion:reduce){.purchaseRing,.purchaseLabel,.purchaseRay{animation:none;opacity:0}.purchaseCore{animation:skillCore 180ms ease-out both}}
 
 #roundSummary .clearReward{color:#a6e6a2;font-weight:700} .sweeping .roundStat b{font-size:clamp(12px,2.3vw,19px)}
+
+/* v0.14: affordable-node breathing glow and periodic light sweep. */
+.graphNode.available{animation:availableGlow 1.9s ease-in-out infinite;border-color:#eec66e;background:#332b1e;isolation:isolate}
+.graphNode.available::before{content:"";position:absolute;inset:2px;border-radius:5px;pointer-events:none;background:linear-gradient(120deg,transparent 30%,#fff2bd50 46%,#fff9df88 50%,#fff2bd50 54%,transparent 70%);background-size:300% 100%;animation:availableShine 2.8s linear infinite;z-index:1}
+@keyframes availableGlow{0%,100%{box-shadow:0 0 4px #ebbd5d44,0 0 0 1px #1a1a1a}50%{box-shadow:0 0 15px #ffcf70a0,0 0 0 2px #e7b65060;border-color:#fff0af}}
+@keyframes availableShine{0%{background-position:100% 0;opacity:0}10%{opacity:.8}42%{background-position:0 0;opacity:.8}48%,100%{background-position:0 0;opacity:0}}
+@media(prefers-reduced-motion:reduce){.graphNode.available,.graphNode.available::before{animation:none}.graphNode.available::before{display:none}}
+.artGallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:9px;margin:10px 0 20px}.artCard{background:#202630;border:1px solid #3b4551;border-radius:7px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px}.artCard.found{border-color:#a79259;background:#2e2c27}.artCard svg{width:64px;height:64px;background:#171b20;border:1px solid #4a4b4a;padding:6px;box-sizing:content-box}.artCard strong{font-size:13px}.artCard small{font-size:10px;color:#a6acb5}.saveStatus{color:#93bda1;font-size:10px;white-space:nowrap}.recordNote{font-size:12px;color:#a6adb7}.recordStats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 20px}.recordStats>div{padding:12px;background:#222831;border:1px solid #3e4652;border-radius:6px}.recordStats small,.rankRow small{display:block;font-size:11px;color:#a6adb7}.recordStats strong{display:block;color:#edca7c;font-size:18px;margin-top:5px}.rankRow{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:9px;padding:10px 8px;border-bottom:1px solid #3e4652;font-size:13px}.rankRow>b{color:#e8bf6c;font-size:17px}.rankRow>strong{color:#e8bf6c}
+
+.graphNode.available,.graphNode.available::before{animation-delay:var(--pulseDelay,0ms)}
