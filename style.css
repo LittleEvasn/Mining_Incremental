@@ -48,3 +48,23 @@ body.planning nav{padding:3px 10px;justify-content:flex-start;gap:5px;background
 @media(max-width:700px),(pointer:coarse){body.planning .planHeader{gap:3px 6px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top))}.planStats{gap:4px 8px}.planStats strong{font-size:17px}.planStats small{font-size:9px}.planStats>span{font-size:10px}#nextRound{font-size:12px;padding:7px 9px;min-height:40px}.planReset{width:30px;min-height:34px}#roundSummary{font-size:10px;gap:6px}body.planning nav{padding:2px 8px}body.planning nav button{min-height:32px;flex:0 1 105px}.treeTools{top:5px;right:5px}.treeTools button{width:36px;min-width:36px;min-height:38px}.graphLegend{gap:7px}#treeDetail{min-height:64px;padding:7px 8px;padding-bottom:max(7px,env(safe-area-inset-bottom))}}
 
 #nextMine{color:#d4be91;white-space:nowrap} @media(max-width:700px),(pointer:coarse){#nextMine{font-size:10px}}
+
+/* v0.11: scene transitions and purchase feedback. Simulation is suspended while fading. */
+#sceneFade{position:fixed;inset:0;background:#08090c;z-index:10000;opacity:1;pointer-events:none;touch-action:none;will-change:opacity}
+#sceneFade.active{pointer-events:auto}
+#treeFX{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none;z-index:4}
+.purchaseLinks{position:absolute;left:-1500px;top:-900px;width:3000px;height:2000px;overflow:visible;pointer-events:none}
+.purchaseRay{fill:none;stroke:#f4db91;stroke-width:5;stroke-linecap:round;stroke-dasharray:.24 1;animation:skillRay 560ms ease-out both;animation-delay:var(--age)}
+.purchaseBurst{position:absolute;width:0;height:0;pointer-events:none;--age:0ms}
+.purchaseRing,.purchaseCore{position:absolute;left:0;top:0;border-radius:50%;width:64px;height:64px;margin:-32px;box-sizing:border-box;animation-delay:var(--age)!important}
+.purchaseRing{border:2px solid #ffe5a1;box-shadow:0 0 14px var(--spark);animation:skillRing 520ms cubic-bezier(.14,.65,.24,1) both}
+.purchaseCore{background:#ffedb6;mix-blend-mode:screen;animation:skillCore 250ms ease-out both}
+.purchaseSpark{position:absolute;width:5px;height:5px;left:-2.5px;top:-2.5px;background:#ffdf8e;box-shadow:0 0 5px var(--spark);animation:skillSpark 480ms cubic-bezier(.12,.65,.25,1) both;animation-delay:var(--age)}
+.purchaseLabel{position:absolute;white-space:nowrap;left:0;top:-36px;color:#fff0ba;font-size:15px;font-weight:800;text-shadow:0 2px 3px #000,0 0 6px #c18f36;animation:skillLabel 680ms ease-out both;animation-delay:var(--age)}
+#planCash{display:inline-block}#treeDetail button:not(:disabled):active{transform:scale(.96);filter:brightness(1.22)}
+@keyframes skillRing{0%{transform:scale(.72);opacity:1}100%{transform:scale(2.15);opacity:0}}
+@keyframes skillCore{0%{transform:scale(.68);opacity:.63}100%{transform:scale(1.12);opacity:0}}
+@keyframes skillSpark{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--spin));opacity:0}}
+@keyframes skillRay{0%{stroke-dashoffset:.25;opacity:1}85%{opacity:.85}100%{stroke-dashoffset:-1;opacity:0}}
+@keyframes skillLabel{0%{transform:translate(-50%,4px) scale(.85);opacity:0}15%{opacity:1;transform:translate(-50%,-8px) scale(1.1)}65%{opacity:1}100%{transform:translate(-50%,-32px) scale(1);opacity:0}}
+@media(prefers-reduced-motion:reduce){.purchaseRing,.purchaseLabel,.purchaseRay{animation:none;opacity:0}.purchaseCore{animation:skillCore 180ms ease-out both}}
