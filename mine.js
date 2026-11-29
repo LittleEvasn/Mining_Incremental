@@ -435,11 +435,10 @@ const CFG = {
     "sweepBuckets": 24,
     "mine": {
       "initialSide": 25,
-      "scale": 1.13,
-      "maxSide": 181,
       "clearing": 9,
       "goal": 100000
-    }
+    },
+    "clearBonus": 0.2
   },
   "support": {
     "types": [
@@ -490,16 +489,41 @@ const CFG = {
     "review": 2.5,
     "spacing": 5,
     "relocateRatio": 1.4
-  }
+  },
+  "expansion": [
+    [
+      "광산 확장",
+      [
+        33,
+        43,
+        55,
+        71,
+        91,
+        115,
+        145,
+        181
+      ],
+      [
+        300,
+        900,
+        2200,
+        5000,
+        11000,
+        22000,
+        45000,
+        90000
+      ]
+    ]
+  ]
 };
 class Mine {
  constructor(seed=20261128){
- this.seed=seed>>>0;this.workers=[];this.jobCounts=Array(CFG.jobs.length).fill(0);this.relics=Array(6).fill(false);this.synergies=Array(CFG.synergies.length).fill(false);this.visual=[];this.cash=0;this.spent=0;this.earned=0;this.mined=0;this.received=0;this.time=0;this.nextId=1;this.common=CFG.common.map(()=>0);this.special=CFG.jobs.map(()=>0);this.mouse=CFG.mouse.map(()=>0);this.version=0;this.total=CFG.round.mine.goal;this.done=false;this.phase="upgrade";this.round=0;this.remaining=CFG.round.duration;this.sweepLeft=0;this.roundHistory=[];this.roundStartMined=0;this.roundStartEarned=0;
+ this.seed=seed>>>0;this.workers=[];this.jobCounts=Array(CFG.jobs.length).fill(0);this.relics=Array(6).fill(false);this.synergies=Array(CFG.synergies.length).fill(false);this.visual=[];this.cash=0;this.spent=0;this.earned=0;this.mined=0;this.received=0;this.time=0;this.nextId=1;this.expansion=[0];this.common=CFG.common.map(()=>0);this.special=CFG.jobs.map(()=>0);this.mouse=CFG.mouse.map(()=>0);this.version=0;this.total=CFG.round.mine.goal;this.done=false;this.phase="upgrade";this.round=0;this.remaining=CFG.round.duration;this.sweepLeft=0;this.roundHistory=[];this.roundStartMined=0;this.roundStartEarned=0;this.roundCleared=false;
  this.generateMine(1);for(let i=0;i<CFG.round.startingMiners;i++)this.spawn(0);
  }
- minePlan(round){const c=CFG.round.mine,s=Math.min(c.maxSide,Math.ceil((c.initialSide*Math.pow(c.scale,Math.max(0,round-1))+1)/2)*2-1),a=Math.min(c.maxSide,s+2),w=round%2?a:s,h=round%2?s:a;return {w,h,total:w*h-c.clearing*c.clearing};}
+ minePlan(round=this.round+1,level=this.expansion[0]){const c=CFG.round.mine,s=CFG.expansion[0][1][level-1]||c.initialSide,a=s===CFG.expansion[0][1].at(-1)?s:s+2,w=round%2?a:s,h=round%2?s:a;return {w,h,total:w*h-c.clearing*c.clearing};}
  generateMine(round){const plan=this.minePlan(round);this.W=plan.w;this.H=plan.h;this.N=this.W*this.H;this.roundTotal=plan.total;this.hp=new Float32Array(this.N);this.ore=new Uint8Array(this.N);this.front=new Set;this.drops=new Map;this.claim=new Map;this.supportBases=[];this.supportClaims=new Map;this.transit=[];this.fx=[];this.relicAt=new Map;this.dirty=new Set;this.mapDirty=true;this.stamp=new Uint32Array(this.N);this.prev=new Int32Array(this.N);this.dist=new Int32Array(this.N);this.queue=new Int32Array(this.N);this.searchId=0;this.mouseClock=0;
- const bx=(this.W-1)/2,by=(this.H-1)/2,half=(CFG.round.mine.clearing-1)/2;this.base=this.idx(bx,by);this.baseDepot={id:0,cell:this.base};const phase=this.rand()*6.283,phase2=this.rand()*6.283,rich=Math.min(.72,(round-1)*.035);
+ const bx=(this.W-1)/2,by=(this.H-1)/2,half=(CFG.round.mine.clearing-1)/2;this.base=this.idx(bx,by);this.baseDepot={id:0,cell:this.base};const phase=this.rand()*6.283,phase2=this.rand()*6.283,rich=Math.min(.72,this.expansion[0]*.07);
  for(let y=0;y<this.H;y++)for(let x=0;x<this.W;x++){if(Math.abs(x-bx)<=half&&Math.abs(y-by)<=half)continue;const i=this.idx(x,y),depth=Math.min(1,Math.hypot((x-bx)/bx,(y-by)/by)),vein=(Math.sin(x*.29+y*.18+phase)+Math.cos(y*.24-x*.13+phase2))*.11;let score=this.rand()*.60+depth*.18+vein+rich*.38;let t=score>.96?6:score>.82?5:score>.67?3:score>.51?2:score>.34?1:0;if(this.rand()<.025+Math.min(.035,round*.002))t=4;this.ore[i]=t;this.hp[i]=CFG.ores[t][1];}
  const id=this.relics.findIndex(v=>!v);if(id>=0){const angle=phase+round*2.39996,dist=Math.min(bx-2,by-2,7+id*2),tx=bx+Math.cos(angle)*dist,ty=by+Math.sin(angle)*dist;let best=-1,d=Infinity;for(let i=0;i<this.N;i++){if(!this.hp[i]||this.ore[i]===4)continue;const [x,y]=this.xy(i),v=Math.hypot(x-tx,y-ty);if(v<d){best=i;d=v;}}if(best>=0)this.relicAt.set(best,id);}
  for(let i=0;i<this.N;i++)if(this.hp[i]&&this.neighbors(i).some(n=>!this.hp[n]))this.front.add(i);this.version++;
@@ -566,14 +590,14 @@ class Mine {
  tool(){return {name:CFG.toolNames[this.mouse[0]],damage:(CFG.mouse[0][1][this.mouse[0]-1]||1)*(this.relics[3]?1.25:1),rate:CFG.toolRates[this.mouse[0]],radius:CFG.toolRadius[this.mouse[0]]+this.mouse[1]*.65};}
  click(i,seek=false){if(this.phase!=='mining'||i<0||i>=this.N||this.mouseClock>0)return false;const t=this.tool();if(!this.front.has(i)){if(!seek||!t.radius)return false;let [x,y]=this.xy(i),best=-1,d=Infinity,r=Math.ceil(t.radius);for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(!this.valid(x+dx,y+dy))continue;const n=this.idx(x+dx,y+dy),dist=dx*dx+dy*dy;if(dist<d&&dist<=t.radius*t.radius&&this.front.has(n)){best=n;d=dist;}}if(best<0)return false;i=best;}
  this.mouseClock=1/t.rate;this.emit('cursor',i,{rad:t.radius,color:'#fbe6a2'});if(t.radius)this.blast(i,t.damage,t.radius);else this.blast(i,t.damage);return true;}
- startRound(){if(this.phase!=="upgrade"||this.done)return false;this.round++;this.generateMine(this.round);this.phase="mining";this.remaining=CFG.round.duration;this.roundStartMined=this.mined;this.roundStartEarned=this.earned;this.mouseClock=0;const [x,y]=this.xy(this.base);this.claim.clear();this.supportClaims.clear();this.workers.forEach((w,i)=>{this.release(w);w.cell=this.base;w.x=x+.5;w.y=y+.5;w.cool=w.wait=0;w.swingAt=-100;w.launchAngle=2*Math.PI*i/this.workers.length;});this.emit("roundStart",this.base);return true;}
- startSweep(){if(this.phase!=="mining")return;this.phase="sweep";this.remainingAtSweep=this.remaining;this.remaining=0;this.sweepLeft=CFG.round.sweepDuration;this.claim.clear();this.supportClaims.clear();const buckets=new Map(),size=CFG.round.sweepBuckets;
+ startRound(){if(this.phase!=="upgrade"||this.done)return false;this.round++;this.generateMine(this.round);this.phase="mining";this.remaining=CFG.round.duration;this.roundStartMined=this.mined;this.roundStartEarned=this.earned;this.roundCleared=false;this.mouseClock=0;const [x,y]=this.xy(this.base);this.claim.clear();this.supportClaims.clear();this.workers.forEach((w,i)=>{this.release(w);w.cell=this.base;w.x=x+.5;w.y=y+.5;w.cool=w.wait=0;w.swingAt=-100;w.launchAngle=2*Math.PI*i/this.workers.length;});this.emit("roundStart",this.base);return true;}
+ startSweep(){if(this.phase!=="mining")return;this.roundCleared=this.mined-this.roundStartMined===this.roundTotal;this.phase="sweep";this.remainingAtSweep=this.remaining;this.remaining=0;this.sweepLeft=CFG.round.sweepDuration;this.claim.clear();this.supportClaims.clear();const buckets=new Map(),size=CFG.round.sweepBuckets;
  const add=(cell,cargo)=>{const n=this.sum(cargo);if(!n)return;const [x,y]=this.xy(cell),key=Math.floor(x/size)+":"+Math.floor(y/size);let b=buckets.get(key);if(!b){b={cargo:Array(7).fill(0),from:cell,weight:0};buckets.set(key,b);}for(let j=0;j<7;j++){b.cargo[j]+=cargo[j];cargo[j]=0;}if(n>b.weight){b.weight=n;b.from=cell;}};
  for(const [cell,cargo] of this.drops)add(cell,cargo);this.drops.clear();
  for(const w of this.workers)this.release(w);
  for(const t of this.transit){const route=[t.from,...t.path],at=Math.min(route.length-1,Math.floor((route.length-1)*Math.min(1,t.time/t.duration)));add(route[at],t.cargo);}
  this.transit=[];for(const b of buckets.values()){const dur=Math.min(CFG.round.sweepDuration-.05,1.05+this.distance(b.from,this.base)/150);this.transit.push({cargo:b.cargo,from:b.from,to:0,path:[],duration:dur,time:0,sweep:true});}this.emit("roundSweep",this.base);}
- stepSweep(dt){this.sweepLeft=Math.max(0,this.sweepLeft-dt);for(const t of this.transit){t.time+=dt;if(t.time>=t.duration)this.deposit(t.cargo);}this.transit=this.transit.filter(t=>t.time<t.duration);for(const f of this.fx)f.t-=dt;this.fx=this.fx.filter(f=>f.t>0);if(this.sweepLeft>1e-7)return;for(const t of this.transit)this.deposit(t.cargo);this.transit=[];const [x,y]=this.xy(this.base);for(const w of this.workers){w.cell=this.base;w.x=x+.5;w.y=y+.5;w.swingAt=-100;}this.roundHistory.push({round:this.round,mapTotal:this.roundTotal,w:this.W,h:this.H,seconds:CFG.round.duration-this.remainingAtSweep,mined:this.mined-this.roundStartMined,income:this.earned-this.roundStartEarned});this.supportBases=[];this.phase="upgrade";this.done=this.received>=this.total;this.emit("roundEnd",this.base);}
+ stepSweep(dt){this.sweepLeft=Math.max(0,this.sweepLeft-dt);for(const t of this.transit){t.time+=dt;if(t.time>=t.duration)this.deposit(t.cargo);}this.transit=this.transit.filter(t=>t.time<t.duration);for(const f of this.fx)f.t-=dt;this.fx=this.fx.filter(f=>f.t>0);if(this.sweepLeft>1e-7)return;for(const t of this.transit)this.deposit(t.cargo);this.transit=[];const [x,y]=this.xy(this.base);for(const w of this.workers){w.cell=this.base;w.x=x+.5;w.y=y+.5;w.swingAt=-100;}const baseIncome=this.earned-this.roundStartEarned,bonus=this.roundCleared?Math.floor(baseIncome*CFG.round.clearBonus+1e-9):0;if(bonus){this.cash+=bonus;this.earned+=bonus;this.emit("cash",this.base,{value:bonus});}this.roundHistory.push({round:this.round,level:this.expansion[0],mapTotal:this.roundTotal,w:this.W,h:this.H,seconds:CFG.round.duration-this.remainingAtSweep,mined:this.mined-this.roundStartMined,baseIncome,bonus,cleared:this.roundCleared,income:baseIncome+bonus});this.supportBases=[];this.phase="upgrade";this.done=this.received>=this.total;this.emit("roundEnd",this.base);}
  step(dt,pointer=-1,held=false){if(this.done||this.phase==="upgrade")return;if(this.phase==="sweep"){this.stepSweep(dt);return;}dt=Math.min(dt,this.remaining);this.remaining=Math.max(0,this.remaining-dt);this.time+=dt;this.mouseClock=Math.max(0,this.mouseClock-dt);if(held&&(this.mouse[2]||this.mouse[0]>=1))this.click(pointer,true);
   for(const w of this.workers)this.updateWorker(w,dt);
   for(const t of this.transit){t.time+=dt;if(t.time>=t.duration)this.deposit(t.cargo);}
