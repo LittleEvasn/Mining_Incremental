@@ -11,9 +11,10 @@ const Arena = (() => {
       mag: 6,
       gap: 0.32,
       reload: 1.1,
-      speed: 231,
-      g: 92,
-      width: 3,
+      speed: 164,
+      g: 76,
+      radius: 4.6,
+      range: 136,
     },
     {
       name: "직선총",
@@ -21,9 +22,10 @@ const Arena = (() => {
       mag: 3,
       gap: 0.62,
       reload: 1.5,
-      speed: 405,
+      speed: 274,
       g: 0,
-      width: 2,
+      radius: 3.8,
+      range: 176,
     },
     {
       name: "산탄총",
@@ -31,19 +33,21 @@ const Arena = (() => {
       mag: 2,
       gap: 0.85,
       reload: 1.65,
-      speed: 207,
-      g: 89,
-      width: 2,
+      speed: 146,
+      g: 82,
+      radius: 3,
+      range: 80,
     },
     {
       name: "박격포",
-      info: "높은 곡사 · 1.1초 뒤 폭발",
+      info: "높은 곡사 · 넓은 폭발과 자폭 위험",
       mag: 1,
       gap: 1.9,
       reload: 1.9,
-      speed: 165,
-      g: 172,
-      width: 5,
+      speed: 124,
+      g: 132,
+      radius: 9.5,
+      range: 120,
     },
   ];
   const perks = [
@@ -53,12 +57,23 @@ const Arena = (() => {
     ["가속", "탄속 15% 증가"],
     ["가벼운 탄", "탄환 중력 30% 감소"],
     ["예광", "조준 가이드 길이 2배"],
-    ["넓은 날", "절단 폭 +1"],
-    ["끝장 탄", "마지막 탄의 절단 폭 +3"],
+    ["폭파 전문가", "지형 파괴 반경 +1"],
+    ["끝장 탄", "마지막 탄의 지형 파괴 반경 +2"],
     ["정밀 공구", "고정핀과 연결부 명중 범위 +2"],
   ];
+  const passives = [
+    perks[0],
+    perks[1],
+    ["공중 점프", "공중 점프 1회 추가 · 총 3단 점프"],
+    ["가벼운 발", "이동 속도 12% 증가"],
+    ["확장 탄도", "최대 사거리 10% 증가"],
+    ["긴 호흡", "패링 성공 판정 시간 +0.05초"],
+    perks[6],
+    perks[7],
+    ["재정비", "패링 실패 후 대기 시간 25% 감소"],
+  ];
   const maps = [
-    ["절단 연습장", "발밑을 여러 줄 깎아서 상대를 떨어뜨리세요."],
+    ["절단 연습장", "같은 곳을 두 번 쏴서 두꺼운 발판을 무너뜨리세요."],
     [
       "가시 공장",
       "노란 핀 두 개를 쏴 가시를 떨어뜨리세요. 위쪽 E로 받칠 수 있어요.",
@@ -99,8 +114,7 @@ const Arena = (() => {
       [82, 122, 92, 6],
     ],
   ];
-  const clamp = (n, a, b) => Math.max(a, Math.min(n, b)),
-    pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const overlaps = (a, b) =>
     a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const body = (p) => ({ x: p.x - 4, y: p.y - 4, w: 8, h: 8 });
@@ -125,11 +139,12 @@ const Arena = (() => {
       reload: g.reload * (has(1) ? 0.8 : 1),
       speed: g.speed * (has(3) ? 1.15 : 1),
       g: g.g * (has(4) ? 0.7 : 1),
-      width: g.width + Number(has(6)) + (has(7) && w.ammo === 1 ? 3 : 0),
+      radius: g.radius + Number(has(6)) + (has(7) && w.ammo === 1 ? 2 : 0),
+      range: g.range * (w.longRange ? 1.1 : 1),
     };
   }
   function player(id) {
-    return { id, bag: [weapon(0)], score: 0 };
+    return { id, bag: [weapon(0)], score: 0, skills: [] };
   }
   function options(p) {
     const up = [],
@@ -157,10 +172,29 @@ const Arena = (() => {
       ),
     ];
   }
-  function start(map = 0, solo = false) {
+  function dealSkills(p, first = false) {
+    const pool = passives.map((_, i) => i).filter((i) => !p.skills.includes(i));
+    return (
+      first
+        ? [0, 1, 2]
+        : Array.from(
+            { length: 3 },
+            () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0],
+          )
+    ).map((skill) => ({ skill }));
+  }
+  function equip(p) {
+    const w = p.bag[0];
+    w.mods = p.skills.filter((i) => [0, 1, 6, 7].includes(i));
+    w.longRange = p.skills.includes(4);
+    w.ammo = stats(w).mag;
+    p.air = p.skills.includes(2) ? 2 : 1;
+  }
+  function start(map = 0, solo = false, single = false) {
     const s = {
       map,
       solo,
+      single,
       round: 1,
       players: [player(0), player(1)],
       version: 0,
@@ -173,8 +207,8 @@ const Arena = (() => {
     setup(s);
     return s;
   }
-  function event(s, type, x, y, id = 0) {
-    s.events.push({ seq: ++s.seq, type, x, y, id });
+  function event(s, type, x, y, id = 0, extra = {}) {
+    s.events.push({ seq: ++s.seq, type, x, y, id, ...extra });
     if (s.events.length > 18) s.events.shift();
   }
   function fill(s, x, y, w, h, val) {
@@ -184,7 +218,7 @@ const Arena = (() => {
   }
   function setup(s, draw = false) {
     s.phase = draw ? "ready" : "draft";
-    s.time = draw ? 2 : 8;
+    s.time = draw ? 2 : s.single ? 12 : 8;
     s.elapsed = 0;
     s.bullets = [];
     s.blocks = [];
@@ -218,7 +252,7 @@ const Arena = (() => {
         vy: 0,
         hp: 2,
         inv: 0,
-        air: 1,
+        air: p.skills.includes(2) ? 2 : 1,
         ground: true,
         coyote: 0.09,
         angle: right ? Math.PI : 0,
@@ -232,7 +266,12 @@ const Arena = (() => {
         reason: "",
         knock: 0,
         struck: [],
-        cards: options(p),
+        stage: s.single ? "weapon" : "classic",
+        cards: s.single
+          ? guns
+              .map((_, gun) => ({ gun }))
+              .filter((c) => c.gun !== (s.round === 1 ? 3 : p.bag[0].id))
+          : options(p),
         chosen: draw,
         reroll: !draw && s.winner >= 0 && s.winner !== p.id,
         think: 0,
@@ -249,14 +288,25 @@ const Arena = (() => {
   function choose(s, id, index, slot) {
     const p = s.players[id];
     if (s.phase !== "draft" || p.chosen) return false;
-    if (index === -1 && p.reroll) {
+    if (index === -1 && p.reroll && p.stage !== "weapon") {
       p.reroll = false;
-      p.cards = options(p);
+      p.cards = s.single ? dealSkills(p) : options(p);
       return true;
     }
     if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
     const c = p.cards[index];
-    if (c.gun != null) {
+    if (p.stage === "weapon") {
+      p.bag = [weapon(c.gun)];
+      p.slot = 0;
+      equip(p);
+      p.stage = "passive";
+      p.cards = dealSkills(p, s.round === 1);
+      return true;
+    }
+    if (p.stage === "passive") {
+      p.skills.push(c.skill);
+      equip(p);
+    } else if (c.gun != null) {
       if (p.bag.length === 2 && slot !== 0 && slot !== 1) return false;
       p.slot = p.bag.length < 2 ? 1 : slot;
       p.bag[p.slot] = weapon(c.gun);
@@ -395,17 +445,18 @@ const Arena = (() => {
       }
     if (n) {
       s.version++;
-      if (n >= 2) event(s, "chip", x, y);
     }
   }
-  function hurt(s, p, reason, dir, group) {
+  function hurt(s, p, reason, dir, group, attacker) {
     if (p.hp <= 0 || p.inv > 0 || (group && p.struck.includes(group))) return;
     if (group) p.struck.push(group);
     p.hp--;
     p.inv = 0.45;
-    p.knock = dir * 48;
+    p.knock = dir * 82;
+    p.vy = Math.min(p.vy, -32);
+    p.coyote = 0;
     p.reason = reason;
-    event(s, p.hp ? "hurt" : "out", p.x, p.y, p.id);
+    event(s, p.hp ? "hurt" : "out", p.x, p.y, p.id, { dir, attacker });
   }
   function reload(w) {
     if (!w.load && w.ammo < stats(w).mag) w.load = stats(w).reload;
@@ -424,10 +475,11 @@ const Arena = (() => {
         owner: p.id,
         kind: w.id,
         g: g.g,
-        width: g.width,
+        radius: g.radius,
+        remaining: g.range,
         precise: w.mods.includes(8) ? 2 : 0,
         group,
-        life: w.id === 3 ? 1.1 : 3,
+        life: w.id === 3 ? 1.1 : 2,
       });
     }
     p.cool = g.gap;
@@ -439,6 +491,7 @@ const Arena = (() => {
       p.x + Math.cos(p.angle) * 6,
       p.y + Math.sin(p.angle) * 6,
       p.id,
+      { kind: w.id, angle: p.angle },
     );
   }
   function controls(s, p, i) {
@@ -463,8 +516,8 @@ const Arena = (() => {
     if (i.build && Number.isFinite(i.mx) && Number.isFinite(i.my))
       build(s, p, i.mx, i.my);
     if (i.parry && !p.guard) {
-      p.parry = 0.18;
-      p.guard = 1.4;
+      p.parry = p.skills.includes(5) ? 0.23 : 0.18;
+      p.guard = p.skills.includes(8) ? 1.05 : 1.4;
       event(s, "guard", p.x, p.y, p.id);
     }
     if (p.charge > 0) {
@@ -496,7 +549,10 @@ const Arena = (() => {
       p.coyote = 0;
       event(s, "jump", p.x, p.y + 4, p.id);
     }
-    p.vx = (Number(!!i.right) - Number(!!i.left)) * 56 + p.knock;
+    p.vx =
+      (Number(!!i.right) - Number(!!i.left)) *
+        (p.skills.includes(3) ? 62.72 : 56) +
+      p.knock;
     p.knock *= 0.84;
     p.vy = Math.min(156, p.vy + G * DT);
     const count = Math.ceil(Math.max(Math.abs(p.vx), Math.abs(p.vy)) * DT) + 1;
@@ -521,7 +577,7 @@ const Arena = (() => {
       if (platform || collision(s, p.x, ny, p.vy >= 0, feet)) {
         if (p.vy >= 0) {
           p.y = platform ? platform.y - 4 : Math.floor(feet + 0.001) - 4;
-          p.air = 1;
+          p.air = p.skills.includes(2) ? 2 : 1;
           p.coyote = 0.09;
           p.ground = true;
         }
@@ -536,9 +592,6 @@ const Arena = (() => {
   }
   function impact(s, b, x, y) {
     const r = b.precise;
-    for (const f of [...s.blocks])
-      if (Math.hypot(x - f.x - f.w / 2, y - f.y - f.h / 2) <= 2.2 + r)
-        erase(s, f);
     const a = s.spike;
     if (a && a.state === "held" && a.last !== b.group) {
       for (let j = 0; j < 2; j++)
@@ -550,6 +603,7 @@ const Arena = (() => {
             a.state = "warn";
             a.timer = 0.65;
           }
+          return true;
           break;
         }
     }
@@ -565,48 +619,94 @@ const Arena = (() => {
       c.lock = 0.65;
       c.hits = [];
       event(s, "pin", x, y);
+      return true;
     }
   }
-  function blast(s, b) {
-    dig(s, b.x, b.y, 7.2);
-    event(s, "blast", b.x, b.y, b.owner);
-    for (const f of [...s.blocks])
-      if (Math.hypot(b.x - f.x - f.w / 2, b.y - f.y - f.h / 2) < 7.2)
-        erase(s, f);
-    for (const p of s.players)
-      if (Math.hypot(p.x - b.x, p.y - b.y) < 11)
-        hurt(s, p, "박격포", Math.sign(p.x - b.x), b.group);
+  function occupied(s, x, y) {
+    return (
+      x >= 0 &&
+      y >= 0 &&
+      x < W &&
+      y < H &&
+      !!s.grid[Math.floor(y) * W + Math.floor(x)]
+    );
+  }
+  // Check cover before excavating. The last clear point is on the shooter's side.
+  function visible(s, x, y, p) {
+    const n = Math.ceil(Math.hypot(p.x - x, p.y - y) * 2);
+    for (let i = 1; i < n; i++)
+      if (occupied(s, x + ((p.x - x) * i) / n, y + ((p.y - y) * i) / n))
+        return false;
+    return true;
+  }
+  function blast(s, b, ox, oy, direct = null) {
+    const radius = b.radius;
+    event(s, "blast", b.x, b.y, b.owner, { radius, kind: b.kind });
+    for (const p of s.players) {
+      if (p.id === b.owner && b.kind !== 3) continue;
+      const dx = p.x - b.x,
+        dy = p.y - b.y;
+      const edge = Math.hypot(
+        Math.max(0, Math.abs(dx) - 4),
+        Math.max(0, Math.abs(dy) - 4),
+      );
+      if (
+        p === direct ||
+        (edge < guns[b.kind].radius && visible(s, ox, oy, p))
+      ) {
+        hurt(
+          s,
+          p,
+          guns[b.kind].name,
+          Math.sign(dx) || Math.sign(b.vx),
+          b.group,
+          b.owner,
+        );
+      }
+    }
+    dig(s, b.x, b.y, radius);
+    for (const f of [...s.blocks]) {
+      const d = Math.hypot(b.x - f.x - f.w / 2, b.y - f.y - f.h / 2);
+      if (d <= radius + b.precise) erase(s, f);
+    }
+    return false;
   }
   function bullet(s, b) {
     b.life -= DT;
     b.vy += b.g * DT;
-    const n = Math.ceil(Math.hypot(b.vx, b.vy) * DT);
+    const speed = Math.hypot(b.vx, b.vy);
+    const n = Math.max(1, Math.ceil(speed * DT * 2));
     for (let j = 0; j < n; j++) {
-      b.x += (b.vx * DT) / n;
-      b.y += (b.vy * DT) / n;
+      const ox = b.x,
+        oy = b.y,
+        step = Math.min(b.remaining, (speed * DT) / n);
+      b.x += (b.vx * step) / speed;
+      b.y += (b.vy * step) / speed;
+      b.remaining -= step;
       if (b.x < 0 || b.x >= W || b.y > H || b.y < -96) return false;
+      if (occupied(s, b.x, b.y) || impact(s, b, b.x, b.y))
+        return blast(s, b, ox, oy);
+      // A player can pass through the machinery. Only stop shots entering it.
+      if (
+        [s.cart, s.spike].some(
+          (m) => m && !inside(m, ox, oy) && inside(m, b.x, b.y),
+        )
+      )
+        return blast(s, b, ox, oy);
       const p = s.players[1 - b.owner],
         d = Math.hypot(p.x - b.x, p.y - b.y);
-      if (d <= 10 && p.parry > 0) {
-        const speed = Math.hypot(b.vx, b.vy);
+      if (d <= 10 && p.parry > 0 && visible(s, b.x, b.y, p)) {
         b.vx = Math.cos(p.angle) * speed;
         b.vy = Math.sin(p.angle) * speed;
         b.owner = p.id;
         p.guard = 0.55;
         event(s, "reflect", b.x, b.y, p.id);
-        continue;
-      }
-      impact(s, b, b.x, b.y);
-      dig(s, b.x, b.y, b.width / 2);
-      if (inside(body(p), b.x, b.y, 1)) {
-        if (b.kind === 3) blast(s, b);
-        else hurt(s, p, guns[b.kind].name, Math.sign(b.vx), b.group);
+      } else if (inside(body(p), b.x, b.y, 0.6)) return blast(s, b, ox, oy, p);
+      if (b.remaining <= 0 || (b.life <= 0 && j === n - 1)) {
+        if (b.kind === 3) return blast(s, b, ox, oy);
+        event(s, "fade", b.x, b.y, b.owner);
         return false;
       }
-    }
-    if (b.life <= 0) {
-      if (b.kind === 3) blast(s, b);
-      return false;
     }
     return true;
   }
@@ -687,12 +787,15 @@ const Arena = (() => {
       p.think = 0.25 + Math.random() * 0.28;
       p.error = (Math.random() - 0.5) * 19;
       p.fireBot = Math.random() < 0.63;
-      p.run = Math.abs(dx) > 106 ? Math.sign(dx) : pick([-1, 0, 1]);
+      p.run =
+        Math.abs(dx) > Math.min(94, g.range * 0.62)
+          ? Math.sign(dx)
+          : pick([-1, 0, 1]);
     }
     const i = {
       mx: q.x + q.vx * t * 0.5,
       my: q.y + p.error - g.g * t * t * 0.53,
-      fire: p.fireBot && s.elapsed > 1,
+      fire: p.fireBot && s.elapsed > 1 && Math.abs(dx) < g.range * 1.06,
       swap: !w.ammo && p.bag.length > 1 && p.bag[1 - p.slot].ammo > 0,
       left: p.run < 0 && p.x > 15,
       right: p.run > 0 && p.x < 241,
@@ -723,8 +826,13 @@ const Arena = (() => {
     if (s.phase !== "play") {
       s.time = Math.max(0, s.time - DT);
       if (s.phase === "draft") {
-        if (s.solo && !s.players[1].chosen) choose(s, 1, 1, 1);
-        if (!s.time) for (const p of s.players) choose(s, p.id, 0);
+        if (s.solo && !s.players[1].chosen)
+          choose(s, 1, s.single ? pick([0, 1, 2]) : 1, 1);
+        if (!s.time)
+          for (const p of s.players) {
+            if (p.stage === "weapon") choose(s, p.id, 0);
+            choose(s, p.id, 0);
+          }
       } else if (!s.time) {
         if (s.phase === "ready") {
           s.phase = "play";
@@ -799,12 +907,14 @@ const Arena = (() => {
     stats,
     guns,
     perks,
+    passives,
     maps,
     start,
     tick,
     choose,
     plan,
     build,
+    occupied,
     runs,
     unpack,
     dig,

@@ -373,3 +373,45 @@ input,
   border: 1px solid #384967;
   pointer-events: none;
 }
+
+#home {
+  top: 20%;
+}
+.modes {
+  display: flex;
+  padding: 0.28cqw;
+  gap: 0.25cqw;
+  background: #060e21c9;
+  border-radius: 0.65cqw;
+  margin-top: 1.2cqw;
+}
+.modes button {
+  flex: 1;
+  padding: 0;
+  height: 2.7cqw;
+  font-size: 1.03cqw;
+  border: none;
+  background: transparent;
+  color: #adc2dc;
+}
+.modes button[aria-pressed="true"] {
+  background: #153a4b;
+  color: #71f9e7;
+  box-shadow: inset 0 0 0 1px #52ffe861;
+}
+.map {
+  margin-top: 0.38cqw;
+}
+.owned {
+  font-size: 1.03cqw;
+  color: #bfcce2;
+  margin-top: 1cqw;
+}
+.card .glyph {
+  display: grid;
+  place-items: center;
+  color: #60f4e5;
+  font: 900 2.6cqw monospace;
+  height: 4.8cqw;
+  text-shadow: 0 0 2cqw #3bfbc355;
+}

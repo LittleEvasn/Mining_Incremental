@@ -49,7 +49,7 @@ function createServer() {
     if (ws.readyState === 1) ws.send(JSON.stringify(obj));
   }
   function init(r) {
-    r.s = A.start(r.map);
+    r.s = A.start(r.map, false, r.single);
     r.inputs = [{}, {}];
     for (const c of r.clients) {
       c.again = false;
@@ -84,6 +84,7 @@ function createServer() {
           room = {
             code,
             clients: [],
+            single: m.single === true,
             map: [0, 1, 2].includes(m.map) ? m.map : 0,
           };
           rooms.set(code, room);
@@ -107,7 +108,8 @@ function createServer() {
       const r = ws.room,
         s = r.s;
       if (!s) return;
-      if (m.type === "pick") A.choose(s, ws.id, m.index, m.slot);
+      if (m.type === "pick" && (!m.stage || m.stage === s.players[ws.id].stage))
+        A.choose(s, ws.id, m.index, m.slot);
       if (m.type === "again" && s.phase === "over") {
         ws.again = true;
         if (r.clients.every((c) => c.again)) init(r);

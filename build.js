@@ -11,7 +11,7 @@ for (const f of ["game.js", "client.js"])
     '<script src="' + f + '"></script>',
     () => "<script>" + read(f) + "</script>",
   );
-if (html.includes("src=") || html.includes('href="style.css"'))
+if (html.includes("<script src=") || html.includes('href="style.css"'))
   throw Error("Missing local asset");
 const out = path.resolve(process.argv[2] || "Fallbreak-Practice.html");
 fs.writeFileSync(out, html);

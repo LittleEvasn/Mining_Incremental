@@ -15,7 +15,7 @@
         aria-label="발밑주의 대전 경기장"
       ></canvas>
       <header>
-        <div class="brand"><i></i>FALLBREAK <small>V.01</small></div>
+        <div class="brand"><i></i>FALLBREAK <small>V.02</small></div>
         <nav>
           <button id="help" title="조작법 (H)">?　조작법</button>
           <button id="audio" title="소리 전환" aria-label="소리 전환"></button>
@@ -37,6 +37,10 @@
           <button id="create">＋　방 만들기</button
           ><button id="join">↗　코드로 참가</button>
         </div>
+        <div class="modes">
+          <button id="one" aria-pressed="true">1총 · 매번 교체</button
+          ><button id="two" aria-pressed="false">2총 · 기존 방식</button>
+        </div>
         <div class="map">
           <span>시작 맵</span><button id="prev" aria-label="이전 맵">‹</button
           ><b id="mapname"></b><button id="next" aria-label="다음 맵">›</button>
@@ -46,7 +50,8 @@
         <span><kbd>A</kbd><kbd>D</kbd> 이동</span
         ><span><kbd>SPACE</kbd> 점프 ×2</span><span><kbd>좌클릭</kbd> 발사</span
         ><span><kbd>우클릭</kbd> 패링</span><span><kbd>E</kbd> 건설</span
-        ><span><kbd>Q</kbd> 교체</span><span><kbd>R</kbd> 장전</span>
+        ><span id="swapHint" hidden><kbd>Q</kbd> 교체</span
+        ><span><kbd>R</kbd> 장전</span>
       </div>
       <section id="panel" hidden></section>
       <button id="leave" hidden>나가기 <small>ESC</small></button>

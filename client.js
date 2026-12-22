@@ -14,6 +14,7 @@
     state = null,
     me = 0,
     map = 1,
+    single = true,
     socket = null,
     grid,
     lastSeq = 0,
@@ -201,7 +202,7 @@
     if (id === 3) box(22, -16, 8, 32, col);
     g.restore();
   }
-  function cube(x, y, side, id, angle, w, lean = 0) {
+  function cube(x, y, side, id, angle, w, lean = 0, recoil = 0, flash = 0) {
     c.save();
     c.translate(x, y);
     c.scale(side / 48, side / 48);
@@ -221,7 +222,9 @@
       path([10, -11, 20, -15, 20, -10, 10, -7], ink);
     }
     c.restore();
-    gun(c, dir * 17, 12, angle, w, col);
+    if (flash > 0) rect(-24, -24, 48, 48, "rgba(255,255,255," + flash + ")");
+    c.translate(-Math.cos(angle) * recoil * 9, -Math.sin(angle) * recoil * 9);
+    gun(c, dir * 17, 12, angle - dir * recoil * 0.24, w, col);
     rect(dir * 17 - 6, 10, 12, 11, col);
     c.restore();
   }
@@ -403,14 +406,20 @@
       c.strokeRect(b.x * 6, b.y * 6, b.w * 6, b.h * 6);
       c.restore();
     }
-    for (let j = 1; j <= (w.mods.includes(5) ? 16 : 8); j++) {
-      const t = 0.075 + j * 0.013;
-      circle(
-        x + 6 * g.speed * t * Math.cos(a),
-        y + 6 * (g.speed * t * Math.sin(a) + 0.5 * g.g * t * t),
-        2.5,
-        "#e3f5ff99",
-      );
+    // Stop the short guide at the same solid cells as live ammunition.
+    let next = 0.088;
+    const end = w.mods.includes(5) ? 0.284 : 0.18;
+    for (let t = 0.002; t <= end + 0.001; t += 0.002) {
+      const gx = p.x + g.speed * t * Math.cos(a),
+        gy = p.y + g.speed * t * Math.sin(a) + 0.5 * g.g * t * (t + A.DT);
+      if (A.occupied(s, gx, gy)) {
+        circle(gx * 6, gy * 6, 4, gold);
+        break;
+      }
+      if (t >= next) {
+        circle(gx * 6, gy * 6, 2.5, "#e3f5ff99");
+        next += 0.013;
+      }
     }
     const mx = input.mx * 6,
       my = input.my * 6;
@@ -463,12 +472,29 @@
       w.load ? gold : colors[me],
     );
     txt(
-      "Q  " + (p.bag[1 - p.slot] ? guns[p.bag[1 - p.slot].id].name : "빈 슬롯"),
+      s.single
+        ? "공중 점프 " + p.air
+        : "Q  " +
+            (p.bag[1 - p.slot] ? guns[p.bag[1 - p.slot].id].name : "빈 슬롯"),
       811,
       813,
       17,
       "#adbedc",
     );
+    if (s.single) {
+      for (let i = 0; i < p.skills.length; i += 3) {
+        txt(
+          p.skills
+            .slice(i, i + 3)
+            .map((v) => A.passives[v][0])
+            .join("  ·  "),
+          194,
+          p.skills.length > 3 ? 803 + 9 * i : 816,
+          16,
+          "#bacce2",
+        );
+      }
+    }
     txt("E  건설 " + p.wall, 948, 813, 18, p.wall ? "#c4baff" : "#687492");
     txt(
       p.guard ? "패링 " + p.guard.toFixed(1) : "패링 가능",
@@ -478,7 +504,58 @@
       p.guard ? "#a6b4c9" : colors[me],
     );
   }
+  let bursts = [],
+    recoil = [0, 0],
+    shake = 0,
+    red = 0,
+    mark = 0;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function ring(x, y, r, color, life, hit = false) {
+    bursts.push({ x: x * 6, y: y * 6, r, color, life, total: life, hit });
+  }
+  function drawBursts(dt) {
+    bursts = bursts.filter((f) => {
+      const t = 1 - f.life / f.total;
+      const r = f.r * (1 - (1 - t) ** 3);
+      c.save();
+      c.translate(f.x, f.y);
+      c.globalAlpha = (1 - t) ** 1.4;
+      glow(0, 0, f.r * 1.55, f.color + "bc");
+      if (t < 0.36) circle(0, 0, Math.max(1, f.r * (0.42 - t)), white);
+      c.beginPath();
+      c.arc(0, 0, Math.max(0.1, r), 0, TAU);
+      c.strokeStyle = f.color;
+      c.lineWidth = 2 + (1 - t) * 5;
+      c.stroke();
+      if (f.hit) {
+        for (let i = 0; i < 9; i++) {
+          c.rotate(TAU / 9);
+          const d = r * (i % 2 ? 0.8 : 1.28);
+          path([r * 0.27, -4, d + 12, 0, r * 0.27, 4], white);
+        }
+      }
+      c.restore();
+      f.life -= dt;
+      return f.life > 0;
+    });
+  }
   function battle(s, dt) {
+    if (paused) dt = 0;
+    for (const e of s.events)
+      if (e.seq > lastSeq) {
+        lastSeq = e.seq;
+        effect(e);
+      }
+    c.save();
+    if (shake > 0 && !reduced) {
+      c.translate(
+        Math.sin(shake * 3.1) * shake,
+        Math.cos(shake * 2.3) * shake * 0.7,
+      );
+    }
+    shake = Math.max(0, shake - dt * 49);
+    recoil = recoil.map((v) => Math.max(0, v - dt * 7));
+
     c.drawImage(skies[0], 0, 0);
     terrain(s);
     for (const b of s.bullets) {
@@ -496,7 +573,23 @@
         y = p.y * 6,
         col = colors[p.id];
       if (p.inv > 0 && Math.sin(p.inv * 60) > 0) c.globalAlpha = 0.48;
-      cube(x, y, 48, p.id, p.angle, p.bag[p.slot].id, p.vx * 0.001);
+      const flash = Math.max(0, (p.inv - 0.31) / 0.14);
+      if (flash) c.globalAlpha = 1;
+      c.save();
+      c.translate(x, y);
+      if (!reduced) c.scale(1 + flash * 0.18, 1 - flash * 0.18);
+      cube(
+        0,
+        0,
+        48,
+        p.id,
+        p.angle,
+        p.bag[p.slot].id,
+        p.vx * 0.001,
+        recoil[p.id],
+        flash,
+      );
+      c.restore();
       c.globalAlpha = 1;
       if (p.parry > 0) {
         c.beginPath();
@@ -519,11 +612,7 @@
       if (w.load)
         rect(x - 24, y + 32, 48 * (1 - w.load / A.stats(w).reload), 4, gold);
     }
-    for (const e of s.events)
-      if (e.seq > lastSeq) {
-        lastSeq = e.seq;
-        effect(e);
-      }
+    drawBursts(dt);
     fx = fx.filter((f) => (f.life -= dt) > 0);
     for (const f of fx) {
       f.x += f.vx * dt;
@@ -533,9 +622,32 @@
       rect(f.x, f.y, f.size, f.size, f.col);
     }
     c.globalAlpha = 1;
+    c.restore();
+    if (red > 0) {
+      c.save();
+      c.globalAlpha = red;
+      const g = c.createRadialGradient(768, 432, 260, 768, 432, 820);
+      g.addColorStop(0, "#ff264000");
+      g.addColorStop(1, "#ff254aaf");
+      rect(0, 0, 1536, 864, g);
+      for (const y of [0, 857]) rect(0, y, 1536, 7, "#ff4773");
+      c.restore();
+      red = Math.max(0, red - dt * 3);
+    }
     if (s.phase === "play") sights(s, s.players[me]);
+    if (mark > 0) {
+      c.save();
+      c.globalAlpha = Math.min(1, mark * 2);
+      c.translate(input.mx * 6, input.my * 6);
+      for (let j = 0; j < 4; j++) {
+        c.rotate(Math.PI / 2);
+        path([7, 7, 14 + mark * 8, 14 + mark * 8], gold, 4);
+      }
+      c.restore();
+      mark = Math.max(0, mark - dt * 4.5);
+    }
     hud(s);
-    if (s.phase === "ready" || s.phase === "result") {
+    if (s.phase === "ready" || (s.phase === "result" && s.time < 1.36)) {
       const ready = s.phase === "ready";
       rect(0, 0, 1536, 864, "#080d223e");
       rect(350, 293, 836, 201, "#0b132aea");
@@ -591,35 +703,123 @@
     osc.start();
     osc.stop(now + len);
   }
+  // Short filtered transients separate gunfire, cracking terrain and body hits.
+  function crack(hz, duration, volume) {
+    if (!sound || !ac || ac.state !== "running") return;
+    const noise = ac.createBuffer(
+      1,
+      Math.ceil(ac.sampleRate * duration),
+      ac.sampleRate,
+    );
+    const samples = noise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++)
+      samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 3;
+    const src = ac.createBufferSource(),
+      filter = ac.createBiquadFilter(),
+      gain = ac.createGain();
+    src.buffer = noise;
+    filter.frequency.value = hz;
+    gain.gain.value = volume;
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ac.destination);
+    src.start();
+  }
   function effect(e) {
     let col = colors[e.id],
       n = 0;
     switch (e.type) {
-      case "fire":
-        tone(320, 0.095, 0.08, "triangle", 40);
+      case "fire": {
+        const k = e.kind;
+        recoil[e.id] = [0.78, 0.95, 1.2, 1.35][k];
+        tone([235, 580, 158, 120][k], 0.16, 0.14, "triangle", 38);
+        crack([5300, 8000, 3600, 2100][k], k === 2 ? 0.21 : 0.12, 0.37);
+        const d = [5, 9, 7, 6][k];
+        ring(
+          e.x + Math.cos(e.angle) * d,
+          e.y + Math.sin(e.angle) * d + 2,
+          17 + 5 * k,
+          gold,
+          0.09,
+          true,
+        );
+        if (e.id === me) shake = Math.max(shake, [1.2, 1.8, 3.1, 3.6][k]);
         n = 6;
         break;
-      case "chip":
-        n = 2;
-        col = "#81a1c4";
+      }
+      case "fade":
+        n = 3;
         break;
+      case "blast": {
+        const heavy = e.kind === 3;
+        ring(
+          e.x,
+          e.y,
+          e.radius * 6,
+          heavy ? "#ff9454" : gold,
+          heavy ? 0.29 : 0.19,
+        );
+        n = heavy ? 32 : e.kind === 2 ? 5 : 13;
+        col = heavy ? gold : "#a6bfd7";
+        crack(
+          heavy ? 1400 : 3300,
+          heavy ? 0.26 : 0.12,
+          e.kind === 2 ? 0.075 : 0.23,
+        );
+        tone(
+          heavy ? 120 : 175,
+          heavy ? 0.36 : 0.12,
+          heavy ? 0.19 : 0.044,
+          "triangle",
+          30,
+        );
+        if (heavy) shake = Math.max(shake, 3.5);
+        break;
+      }
       case "out":
-      case "blast":
+      case "hurt": {
+        const mine = e.id === me,
+          kill = e.type === "out";
+        const connected = e.attacker === me && !mine;
+        shake = Math.max(shake, kill ? 9 : mine ? 7 : 3.5);
+        ring(
+          e.x,
+          e.y,
+          kill ? 87 : 50,
+          kill ? gold : white,
+          kill ? 0.35 : 0.21,
+          true,
+        );
+        if (mine) {
+          red = 1;
+          tone(154, 0.32, 0.25, "sawtooth", 33);
+          crack(1200, 0.28, 0.38);
+        } else if (connected) {
+          mark = 1;
+          tone(1140, 0.14, 0.105, "sine", 560);
+          tone(1830, 0.09, 0.06, "triangle", 820);
+          crack(4700, 0.09, 0.27);
+        }
+        if (kill) {
+          tone(94, 0.45, 0.22, "triangle", 30);
+          crack(2300, 0.25, 0.35);
+        }
+        n = kill ? 50 : 24;
+        break;
+      }
       case "break":
-        tone(115, 0.32, 0.11, "sawtooth", 24);
-        n = 33;
+        tone(115, 0.25, 0.085, "sawtooth", 24);
+        n = 18;
         break;
       case "build":
         tone(360, 0.13, 0.05, "sine", 880);
         n = 10;
         col = "#9b86ff";
         break;
-      case "hurt":
-        tone(175, 0.19, 0.1, "square");
-        n = 16;
-        break;
+
       case "pin":
       case "reflect":
+        ring(e.x, e.y, 43, gold, 0.18, true);
         tone(1430, 0.26, 0.07);
         n = 20;
         col = gold;
@@ -706,6 +906,9 @@
     resetControls();
     state = null;
     fx = [];
+    bursts = [];
+    red = mark = shake = 0;
+    recoil = [0, 0];
     lastSeq = 0;
     paused = false;
     selection = null;
@@ -728,7 +931,7 @@
   function solo() {
     clean();
     me = 0;
-    state = A.start(map, true);
+    state = A.start(map, true, single);
     updateUI();
   }
   function send(obj) {
@@ -760,7 +963,7 @@
     ws.onopen = () => {
       clearTimeout(timer);
       if (socket === ws)
-        send(code ? { type: "join", code } : { type: "create", map });
+        send(code ? { type: "join", code } : { type: "create", map, single });
     };
     ws.onclose = () => {
       if (socket === ws) {
@@ -841,12 +1044,93 @@
   }
   function pick(index, slot) {
     if (state.solo) A.choose(state, me, index, slot);
-    else send({ type: "pick", index, slot });
+    else {
+      send({ type: "pick", index, slot, stage: state.players[me].stage });
+      return;
+    }
     selection = null;
     view = "";
     updateUI();
   }
+  function singleDraft(p) {
+    const skill = p.stage === "passive";
+    const actions = [];
+    if (skill && p.reroll) actions.push(["↻　다시 뽑기 1회", () => pick(-1)]);
+    actions.push([state.solo ? "메뉴" : "방 나가기", home]);
+    const current = guns[p.bag[0].id].name;
+    const title = skill
+      ? "패시브 선택"
+      : state.round === 1
+        ? "첫 무기 선택"
+        : "이번 라운드 무기 교체";
+    const sub = skill
+      ? current + " 장착 · 패시브는 총을 바꿔도 매치 끝까지 유지돼요."
+      : (state.round === 1 ? "" : current + " 교체 · ") + maps[state.map][1];
+    modal(
+      "ROUND " +
+        state.round +
+        "　 /　 " +
+        maps[state.map][0] +
+        "　 ·　 " +
+        (skill ? "2" : "1") +
+        " / 2　 ·　 <span id='timer'></span>",
+      title,
+      "<p>" +
+        sub +
+        "</p><div class='cards' id='cards'></div><div class='owned'>보유 패시브　" +
+        (p.skills.map((i) => A.passives[i][0]).join("　·　") || "없음") +
+        "</div>",
+      actions,
+    );
+    p.cards.forEach((o, i) => {
+      const b = document.createElement("button");
+      const id = o.gun,
+        g = guns[id];
+      const [name, info] = skill ? A.passives[o.skill] : [g.name, g.info];
+      b.className = "card" + (skill ? "" : " new");
+      const glyph = [
+        "+1",
+        "-20%",
+        "↑↑↑",
+        "+12%",
+        "+10%",
+        "+50ms",
+        "+1",
+        "+2",
+        "-25%",
+      ];
+      const icon = skill
+        ? "<span class='glyph'>" + glyph[o.skill] + "</span>"
+        : "<canvas width='216' height='115'></canvas>";
+      b.innerHTML =
+        "<span class='tag'>0" +
+        (i + 1) +
+        "　" +
+        (skill
+          ? "공통 패시브"
+          : g.mag +
+            Number(p.skills.includes(0)) +
+            "발 · " +
+            ((g.range / 8) * (p.skills.includes(4) ? 1.1 : 1)).toFixed(1) +
+            "칸") +
+        "</span>" +
+        icon +
+        "<strong>" +
+        name +
+        "</strong><small>" +
+        info +
+        "</small>";
+      if (!skill) {
+        const brush = b.querySelector("canvas").getContext("2d");
+        brush.scale(2, 2);
+        gun(brush, id === 1 ? 25 : 33, 31, -0.18, id, gold);
+      }
+      b.onclick = () => pick(i);
+      $("cards").append(b);
+    });
+  }
   function draft(p) {
+    if (state.single) return singleDraft(p);
     const replace = selection !== null;
     const actions = [];
     if (replace)
@@ -927,9 +1211,17 @@
     if (!state || paused) return;
     const p = state.players[me],
       phase = state.phase;
-    const key = [state.round, phase, p.chosen, p.reroll, selection].join(":");
+    const key = [
+      state.round,
+      phase,
+      p.stage,
+      p.chosen,
+      p.reroll,
+      selection,
+    ].join(":");
     if (key !== view) {
       view = key;
+      if (phase !== "draft") selection = null;
       resetControls();
       if (phase === "draft") {
         if (p.chosen)
@@ -975,15 +1267,15 @@
       ["A / D　·　Space", "좌우 이동 · 점프 후 한 번 더 점프"],
       ["마우스　·　좌클릭", "조준 · 발사 (누르고 있으면 연속 발사)"],
       ["우클릭", "0.18초 패링 · 조준 방향으로 반사"],
-      ["E + 좌우 조준", "세로벽 · 이동을 막지만 탄은 관통"],
+      ["E + 좌우 조준", "세로벽 · 총탄을 막고 충돌 지점이 파괴됨"],
       ["E + 상하 조준", "가로 발판 · 흰 마름모를 쏘면 파괴"],
-      ["Q / 휠　·　R", "무기 교체 · 재장전"],
+      ["Q / 휠　·　R", "2총 모드에서 무기 교체 · R 재장전"],
       ["ESC", "연습 일시정지 · 온라인 나가기"],
     ];
     modal(
       "FIELD MANUAL",
       "먼저 3라운드를 이기세요",
-      "<p>모든 탄이 지형을 깎습니다. 두 번 피격되거나 떨어지면 탈락합니다.</p>" +
+      "<p>벽에 닿으면 원형으로 폭발합니다. 두 번 피격되거나 떨어지면 탈락합니다.</p>" +
         rows
           .map(([a, b]) => '<div class="row"><b>' + a + "</b>" + b + "</div>")
           .join(""),
@@ -1009,6 +1301,14 @@
   }
   $("create").onclick = () => connect();
   $("join").onclick = () => join();
+  function mode(value) {
+    single = value;
+    $("one").setAttribute("aria-pressed", String(value));
+    $("two").setAttribute("aria-pressed", String(!value));
+    $("swapHint").hidden = value;
+  }
+  $("one").onclick = () => mode(true);
+  $("two").onclick = () => mode(false);
   $("solo").onclick = solo;
   $("leave").onclick = leave;
   $("help").onclick = help;
