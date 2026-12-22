@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 364" width="1200" height="364" role="img" aria-labelledby="title desc">
+<title id="title">가시 공장 · 지지대 절단, 발판으로 받기, 연결부 재사격</title>
+<desc id="desc">청록이 천장 가시를 떨어뜨리자 분홍이 임시 발판으로 막는다. 청록은 발판 한가운데 연결부를 쏘고 분홍은 옆으로 피한다.</desc>
+<defs>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#25314b"/></pattern>
+<g id="base"><rect width="380" height="336" rx="15" fill="#11172b"/><rect y="57" width="380" height="225" fill="url(#grid)"/>
+<path fill="#303b59" d="M18 266H137V291H18ZM172 266H362V291H172ZM152 62H331V74H152Z"/><path fill="#52627d" d="M18 266H137V269H18ZM172 266H362V269H172Z"/>
+<rect x="43" y="238" width="28" height="28" rx="3" fill="#44e9ec"/><path fill="#101727" d="M55 245h4v6h-4zm9 0h4v6h-4z"/>
+</g>
+<g id="enemy"><rect width="28" height="28" rx="3" fill="#ff518b"/><path fill="#101727" d="M4 7h4v6H4zm9 0h4v6h-4z"/></g>
+<g id="spikes"><rect width="112" height="12" fill="#967342"/><path fill="#ffbb4a" d="M0 12h112l-14 24-14-24-14 24-14-24-14 24-14-24-14 24Z"/></g>
+</defs>
+<rect width="1200" height="364" rx="18" fill="#090d1b"/>
+<g font-family="Noto Sans CJK KR, Malgun Gothic, sans-serif" fill="#eff6ff"><g transform="translate(14 14)"><use href="#base"/>
+<text x="21" y="37" font-size="19" font-weight="bold"><tspan fill="#5ce4e6">01</tspan><tspan dx="12">지지대 절단</tspan></text>
+<text x="19" y="319" font-size="15" fill="#bbc8de">청록이 남은 핀 하나를 쏜다.</text>
+<use href="#enemy" x="226" y="238"/>
+<path d="M190 74v32M284 74v9" stroke="#ffb443" stroke-width="6"/>
+<path d="M64 255L95 216" stroke="#71f7f8" stroke-width="9"/><path d="M184 142h112v124H184Z" fill="#ffae3217"/><use href="#spikes" x="184" y="106"/>
+<path d="M95 216L190 97" stroke="#5ce4e6" stroke-width="3" stroke-dasharray="8 4"/><circle cx="190" cy="97" r="8" fill="#fff4cc"/>
+<path d="M175 93l-9-4m20-5-4-6m20 13 7-5" stroke="#ffb443" stroke-width="3"/></g>
+<g transform="translate(410 14)"><use href="#base"/>
+<text x="21" y="37" font-size="19" font-weight="bold"><tspan fill="#5ce4e6">02</tspan><tspan dx="12">가시 받아내기</tspan></text>
+<text x="19" y="319" font-size="15" fill="#bbc8de">분홍이 머리 위에 발판을 놓는다.</text>
+<use href="#enemy" x="226" y="238"/>
+<path d="M190 74v8M284 74v9" stroke="#ffb443" stroke-width="6"/>
+<path d="M64 255L98 245" stroke="#71f7f8" stroke-width="9"/><path d="M240 85v36m-10-10 10 10 10-10" stroke="#ffb443" stroke-width="3" fill="none"/>
+<use href="#spikes" x="184" y="144"/><rect x="172" y="180" width="136" height="13" fill="#9b94ff"/><path d="M240 176l10 10-10 10-10-10Z" fill="#fff"/></g>
+<g transform="translate(806 14)"><use href="#base"/>
+<text x="21" y="37" font-size="19" font-weight="bold"><tspan fill="#5ce4e6">03</tspan><tspan dx="12">연결부 재사격</tspan></text>
+<text x="19" y="319" font-size="15" fill="#bbc8de">청록이 연결부를 쏘자 분홍이 빠져나간다.</text>
+<use href="#enemy" x="325" y="238"/>
+<path d="M190 74v8M284 74v9" stroke="#ffb443" stroke-width="6"/>
+<path d="M64 255L102 236" stroke="#71f7f8" stroke-width="9"/><path d="M102 236L240 186" stroke="#5ce4e6" stroke-width="3" stroke-dasharray="8 4"/><circle cx="240" cy="186" r="6" fill="#fff"/>
+<path d="M171 180h20v10h-20zm28-10h6v6h-6zm97 8h16v9h-16zm-27 1h8v7h-8z" fill="#9b94ff"/>
+<use href="#spikes" x="184" y="215"/><path d="M261 201h68m-8-8 8 8-8 8" stroke="#ff6690" stroke-width="3" fill="none"/></g>
+</g></svg>
