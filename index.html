@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>발밑주의 · FALLBREAK</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="stage">
+      <canvas
+        id="world"
+        width="1536"
+        height="864"
+        aria-label="발밑주의 대전 경기장"
+      ></canvas>
+      <header>
+        <div class="brand"><i></i>FALLBREAK <small>V.01</small></div>
+        <nav>
+          <button id="help" title="조작법 (H)">?　조작법</button>
+          <button id="audio" title="소리 전환" aria-label="소리 전환"></button>
+          <button id="full" title="전체 화면" aria-label="전체 화면">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15" />
+            </svg>
+          </button>
+        </nav>
+      </header>
+      <section id="home">
+        <div class="eyebrow"><b></b> 1 VS 1　 /　 TERRAIN DUEL</div>
+        <h1>발밑<span>주의</span></h1>
+        <p>두 발 맞으면 탈락. 발밑이 무너지면 한순간.</p>
+        <button class="primary" id="solo">
+          <span>▶　봇과 연습</span><strong>→</strong>
+        </button>
+        <div class="pair">
+          <button id="create">＋　방 만들기</button
+          ><button id="join">↗　코드로 참가</button>
+        </div>
+        <div class="map">
+          <span>시작 맵</span><button id="prev" aria-label="이전 맵">‹</button
+          ><b id="mapname"></b><button id="next" aria-label="다음 맵">›</button>
+        </div>
+      </section>
+      <div id="bottom">
+        <span><kbd>A</kbd><kbd>D</kbd> 이동</span
+        ><span><kbd>SPACE</kbd> 점프 ×2</span><span><kbd>좌클릭</kbd> 발사</span
+        ><span><kbd>우클릭</kbd> 패링</span><span><kbd>E</kbd> 건설</span
+        ><span><kbd>Q</kbd> 교체</span><span><kbd>R</kbd> 장전</span>
+      </div>
+      <section id="panel" hidden></section>
+      <button id="leave" hidden>나가기 <small>ESC</small></button>
+      <div id="toast" hidden></div>
+    </main>
+    <script src="game.js"></script>
+    <script src="client.js"></script>
+  </body>
+</html>
